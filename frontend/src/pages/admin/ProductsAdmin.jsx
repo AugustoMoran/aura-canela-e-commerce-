@@ -15,11 +15,16 @@ import {
 } from '../../services/productsApi';
 import { useUploadImageMutation } from '../../services/cartApi';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { TALLAS_ADULTAS, TALLAS_LETRAS, TALLAS_NUMEROS, sortTallas } from '../../utils/tallas';
 import toast from 'react-hot-toast';
 import { HiOutlinePlus, HiOutlineTrash, HiOutlinePencil, HiX, HiOutlinePhotograph, HiOutlineSearch, HiOutlineRefresh, HiOutlineFilm } from 'react-icons/hi';
 
 const MAX_IMAGES = 7;
-const TALLAS_DISPONIBLES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '1', '2', '3', '4', '5', '6', '7', '8'];
+const GRUPOS_TALLAS = [
+  { label: 'Letras', items: TALLAS_LETRAS },
+  { label: 'Números', items: TALLAS_NUMEROS },
+  { label: 'Del 34 al 52', items: TALLAS_ADULTAS },
+];
 
 const rebuildVariantes = (tallas, colores, prev) => {
   const sizes = tallas?.habilitadas?.length ? tallas.habilitadas : [''];
@@ -153,9 +158,11 @@ const ProductsAdmin = () => {
 
   const toggleTalla = (talla) => {
     setForm((prev) => {
-      const habilitadas = prev.tallas.habilitadas.includes(talla)
-        ? prev.tallas.habilitadas.filter((t) => t !== talla)
-        : [...prev.tallas.habilitadas, talla];
+      const habilitadas = sortTallas(
+        prev.tallas.habilitadas.includes(talla)
+          ? prev.tallas.habilitadas.filter((t) => t !== talla)
+          : [...prev.tallas.habilitadas, talla]
+      );
       const tallas = { ...prev.tallas, habilitadas };
       return { ...prev, tallas, variantes: rebuildVariantes(tallas, prev.colores, prev.variantes) };
     });
@@ -258,7 +265,7 @@ const ProductsAdmin = () => {
         ancho: optionalMeasure(form.ancho),
         alto: optionalMeasure(form.alto),
         tags: form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
-        tallas: form.tallas,
+        tallas: { ...form.tallas, habilitadas: sortTallas(form.tallas.habilitadas) },
         colores: form.colores,
         variantes: (() => {
           if (!(form.tallas.habilitadas.length || form.colores.length)) return [];
@@ -325,7 +332,10 @@ const ProductsAdmin = () => {
       largo: p.largo,
       ancho: p.ancho,
       alto: p.alto,
-      tallas: p.tallas || { habilitadas: [], rango: '' },
+      tallas: {
+        habilitadas: sortTallas(p.tallas?.habilitadas || []),
+        rango: p.tallas?.rango || '',
+      },
       colores: p.colores || [],
       variantes: p.variantes?.length
         ? p.variantes
@@ -604,20 +614,27 @@ const ProductsAdmin = () => {
             {/* Tallas section */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium mb-2">Tallas disponibles</label>
-              <div className="flex flex-wrap gap-2">
-                {TALLAS_DISPONIBLES.map((talla) => (
-                  <button
-                    key={talla}
-                    type="button"
-                    onClick={() => toggleTalla(talla)}
-                    className={`px-3 py-2 rounded-lg font-medium border-2 transition-colors ${
-                      form.tallas.habilitadas.includes(talla)
-                        ? 'border-yellow-400 bg-yellow-100 text-gray-900'
-                        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
-                    }`}
-                  >
-                    {talla}
-                  </button>
+              <div className="space-y-3">
+                {GRUPOS_TALLAS.map((grupo) => (
+                  <div key={grupo.label}>
+                    <p className="text-xs font-medium text-gray-500 mb-1.5">{grupo.label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {grupo.items.map((talla) => (
+                        <button
+                          key={talla}
+                          type="button"
+                          onClick={() => toggleTalla(talla)}
+                          className={`px-3 py-2 rounded-lg font-medium border-2 transition-colors ${
+                            form.tallas.habilitadas.includes(talla)
+                              ? 'border-yellow-400 bg-yellow-100 text-gray-900'
+                              : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                          }`}
+                        >
+                          {talla}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
               <div className="mt-3">

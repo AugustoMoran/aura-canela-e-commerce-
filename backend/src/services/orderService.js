@@ -56,10 +56,12 @@ const createOrder = async ({ userId, guestData, items, cuponCodigo, metodoPago, 
       );
     }
 
-    // Validar talla solo si el producto tiene tallas habilitadas
-    if (product.tallas?.habilitadas?.length > 0 && item.talla) {
-      if (!product.tallas.habilitadas.includes(item.talla)) {
-        throw Object.assign(new Error(`Talla no disponible: ${item.talla}`), { statusCode: 400 });
+    if (product.tallas?.habilitadas?.length > 0) {
+      if (!item.talla || !product.tallas.habilitadas.includes(item.talla)) {
+        throw Object.assign(
+          new Error(`Elegí un talle disponible para: ${product.nombre}`),
+          { statusCode: 400 }
+        );
       }
     }
     

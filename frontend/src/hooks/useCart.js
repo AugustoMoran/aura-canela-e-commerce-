@@ -54,16 +54,21 @@ const useCart = () => {
   };
 
   const handleRemove = async (productoId, talla, color) => {
-    if (user) {
-      try {
-        const result = await removeFromCartApi({ productoId, talla, color }).unwrap();
-        if (result?.items) dispatch(setItems(result.items));
-      } catch {
-        dispatch(removeItem(productoId));
+    const byVariant = arguments.length > 1;
+    if (byVariant) {
+      if (user) {
+        try {
+          const result = await removeFromCartApi({ productoId, talla, color }).unwrap();
+          if (result?.items) dispatch(setItems(result.items));
+          return;
+        } catch {
+          /* el carrito local conserva el talle si la API falla */
+        }
       }
-    } else {
-      dispatch(removeItem(productoId));
+      dispatch(removeItem({ productoId, talla, color }));
+      return;
     }
+    dispatch(removeItem(productoId));
   };
 
   const handleUpdate = async (productoId, cantidad, talla, color) => {
@@ -76,12 +81,12 @@ const useCart = () => {
           const result = await updateCartItemApi({ productoId, cantidad, talla, color }).unwrap();
           if (result?.items) dispatch(setItems(result.items));
         }
+        return;
       } catch {
-        dispatch(updateQuantity({ productoId, cantidad }));
+        /* el carrito local conserva el talle si la API falla */
       }
-    } else {
-      dispatch(updateQuantity({ productoId, cantidad }));
     }
+    dispatch(updateQuantity({ productoId, cantidad, talla, color }));
   };
 
   const handleClear = async () => {

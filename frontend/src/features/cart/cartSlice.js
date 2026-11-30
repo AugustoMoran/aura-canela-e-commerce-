@@ -12,6 +12,14 @@ const saveToStorage = (items) => {
   localStorage.setItem('guestCart', JSON.stringify(items));
 };
 
+const variantKey = (talla, color) => `${talla || ''}::${color || ''}`;
+
+const isSameLine = (item, productoId, talla, color) => {
+  if (item.isPack) return false;
+  const id = item.producto?._id || item.producto;
+  return String(id) === String(productoId) && variantKey(item.talla, item.color) === variantKey(talla, color);
+};
+
 const initialState = {
   items: loadFromStorage(),
   isOpen: false,
@@ -34,10 +42,7 @@ const cartSlice = createSlice({
       }
       const { producto, cantidad = 1, talla, color } = action.payload;
       const productoId = producto._id || producto;
-      const existing = state.items.find((i) => {
-        const itemProductoId = i.producto._id || i.producto;
-        return itemProductoId === productoId && i.talla === talla && i.color === color;
-      });
+      const existing = state.items.find((i) => isSameLine(i, productoId, talla, color));
       if (existing) {
         existing.cantidad += cantidad;
       } else {
@@ -46,22 +51,27 @@ const cartSlice = createSlice({
       saveToStorage(state.items);
     },
     removeItem: (state, action) => {
-      const key = action.payload;
-      state.items = state.items.filter((i) => {
-        if (i.isPack) return i._cartKey !== key && i.packInfo?.packId !== key;
-        return (i.producto?._id || i.producto) !== key;
-      });
+      const payload = action.payload;
+      if (payload && typeof payload === 'object') {
+        const { productoId, talla, color } = payload;
+        state.items = state.items.filter((i) => !isSameLine(i, productoId, talla, color));
+      } else {
+        const key = payload;
+        state.items = state.items.filter((i) => {
+          if (i.isPack) return i._cartKey !== key && String(i.packInfo?.packId || '') !== String(key);
+          return String(i.producto?._id || i.producto) !== String(key);
+        });
+      }
       saveToStorage(state.items);
     },
     updateQuantity: (state, action) => {
-      const { productoId, cantidad } = action.payload;
-      const item = state.items.find((i) => (i.producto._id || i.producto) === productoId);
-      if (item) {
-        if (cantidad <= 0) {
-          state.items = state.items.filter((i) => (i.producto._id || i.producto) !== productoId);
-        } else {
-          item.cantidad = cantidad;
-        }
+      const { productoId, cantidad, talla, color } = action.payload;
+      const item = state.items.find((i) => isSameLine(i, productoId, talla, color));
+      if (!item) return;
+      if (cantidad <= 0) {
+        state.items = state.items.filter((i) => !isSameLine(i, productoId, talla, color));
+      } else {
+        item.cantidad = cantidad;
       }
       saveToStorage(state.items);
     },

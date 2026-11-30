@@ -8,6 +8,7 @@ import { selectCurrentUser } from '../../features/auth/authSlice';
 import { formatCurrency } from '../../utils/formatCurrency';
 import toast from 'react-hot-toast';
 import { variantStock, usesVariants } from '../../utils/productStock';
+import { sortTallas } from '../../utils/tallas';
 
 const lineKey = (productId, talla, color) => `${productId}::${talla || ''}::${color || ''}`;
 
@@ -54,7 +55,7 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
   const getVariant = (product) => {
     const saved = variantByProduct[product._id] || {};
     return {
-      talla: saved.talla ?? product.tallas?.habilitadas?.[0] ?? null,
+      talla: saved.talla ?? sortTallas(product.tallas?.habilitadas || [])[0] ?? null,
       color: saved.color ?? product.colores?.[0]?.nombre ?? null,
     };
   };
@@ -261,7 +262,7 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto p-1">
             {categoryProducts.map((product) => {
               const variant = getVariant(product);
-              const tallas = product.tallas?.habilitadas || [];
+              const tallas = sortTallas(product.tallas?.habilitadas || []);
               const colores = (product.colores || []).filter((c) => c.habilitado !== false);
               return (
                 <div key={product._id} className="p-3 border rounded-lg bg-gray-50 space-y-2">

@@ -140,7 +140,7 @@ const CartDrawer = () => {
                 const nombre = producto?.nombre || item.nombre || 'Producto sin nombre';
 
                 return (
-                  <li key={id} className="flex gap-3">
+                  <li key={`${id}-${item.talla || ''}-${item.color || ''}`} className="flex gap-3">
                     <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
                       {imagen && <img src={imagen} alt={nombre} className="w-full h-full object-cover" />}
                     </div>

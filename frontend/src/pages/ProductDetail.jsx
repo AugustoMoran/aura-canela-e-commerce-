@@ -10,6 +10,7 @@ import { HiOutlineHeart, HiHeart, HiChevronLeft, HiOutlineFilm, HiChevronRight, 
 import { FaWhatsapp, FaCreditCard, FaUniversity } from 'react-icons/fa';
 import { STORE, waMeUrl } from '../config/storeContact';
 import { sellableStock, variantStock, usesVariants } from '../utils/productStock';
+import { sortTallas } from '../utils/tallas';
 import { formatCurrency } from '../utils/formatCurrency';
 import { generateWhatsAppLink } from '../utils/generateWhatsAppLink';
 import useCart from '../hooks/useCart';
@@ -243,7 +244,7 @@ const ProductDetail = () => {
                 {sellsByUnit ? 'Talla' : 'Tallas disponibles'} {product.tallas?.rango && `(${product.tallas.rango})`}
               </label>
               <div className="flex gap-2 flex-wrap">
-                {product.tallas.habilitadas.map((talla) => (
+                {sortTallas(product.tallas.habilitadas).map((talla) => (
                   sellsByUnit ? (
                     <button
                       key={talla}

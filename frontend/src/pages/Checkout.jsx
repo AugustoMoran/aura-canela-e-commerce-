@@ -156,6 +156,15 @@ const Checkout = () => {
       return;
     }
 
+    const missingSize = items.find((item) => {
+      if (item.isPack || item.packInfo?.packId) return false;
+      return item.producto?.tallas?.habilitadas?.length > 0 && !item.talla;
+    });
+    if (missingSize) {
+      toast.error(`Elegí el talle de ${missingSize.producto?.nombre || 'un producto'} antes de confirmar`);
+      return;
+    }
+
     try {
       const payload = {
         items: orderItems,
@@ -426,11 +435,27 @@ const Checkout = () => {
                 const qty = item.cantidad || 1;
                 const key = isPack
                   ? (item._cartKey || item._id || item.packInfo?.packId || `pack-${index}`)
-                  : (item.producto?._id || item.producto || `item-${index}`);
+                  : `${item.producto?._id || item.producto || 'item'}-${item.talla || ''}-${item.color || ''}-${index}`;
+                const variantLabel = !isPack
+                  ? [item.talla ? `Talle ${item.talla}` : null, item.color].filter(Boolean).join(' · ')
+                  : '';
+                const packLines = isPack ? (item.packInfo?.productosSeleccionados || []) : [];
                 return (
                   <li key={key} className="py-2 flex justify-between gap-3 text-sm">
                     <span className="text-gray-600 min-w-0">
                       <span className="line-clamp-2">{nombre}</span>
+                      {variantLabel && <span className="block text-xs text-gray-500">{variantLabel}</span>}
+                      {packLines.length > 0 && (
+                        <span className="block text-xs text-gray-500 mt-1 space-y-0.5">
+                          {packLines.map((p, lineIndex) => (
+                            <span key={`${p.producto || p.nombre}-${lineIndex}`} className="block">
+                              {p.cantidad}x {p.nombre}
+                              {p.talla ? ` · Talle ${p.talla}` : ''}
+                              {p.color ? ` · ${p.color}` : ''}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                       <span className="text-gray-400">x{qty}</span>
                     </span>
                     <span className="font-medium shrink-0">{formatCurrency(price * qty)}</span>

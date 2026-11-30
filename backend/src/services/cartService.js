@@ -77,9 +77,9 @@ const addToCart = async (userId, productoId, cantidad = 1, talla, color, packPay
     );
   }
 
-  if (product.tallas?.habilitadas?.length > 0 && talla) {
-    if (!product.tallas.habilitadas.includes(talla)) {
-      throw Object.assign(new Error('Talla no disponible.'), { statusCode: 400 });
+  if (product.tallas?.habilitadas?.length > 0) {
+    if (!talla || !product.tallas.habilitadas.includes(talla)) {
+      throw Object.assign(new Error('Elegí un talle disponible.'), { statusCode: 400 });
     }
   }
 

@@ -6,6 +6,15 @@ const { toPublicProduct, syncStockFromVariants } = require('../utils/productStoc
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const TALLA_LETRAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const tallaRank = (talla) => {
+  const letter = TALLA_LETRAS.indexOf(String(talla));
+  if (letter >= 0) return letter;
+  const number = Number(talla);
+  if (Number.isFinite(number)) return 100 + number;
+  return 1000;
+};
+
 const inStockClause = {
   $or: [
     { 'variantes.stock': { $gt: 0 } },
@@ -112,7 +121,7 @@ const getProducts = async ({ page = 1, limit = 12, categoria, search, sort, sinS
     pages: Math.max(1, Math.ceil(total / cleanLimit) || 1),
     total,
     filters: {
-      tallas: (tallaVals || []).filter(Boolean).sort(),
+      tallas: (tallaVals || []).filter(Boolean).sort((a, b) => tallaRank(a) - tallaRank(b)),
       colores: (colorVals || []).filter(Boolean).sort(),
     },
   };
