@@ -7,15 +7,20 @@ import { addItem, openCart } from '../../features/cart/cartSlice';
 import { selectCurrentUser } from '../../features/auth/authSlice';
 import { formatCurrency } from '../../utils/formatCurrency';
 import toast from 'react-hot-toast';
+import { HiOutlineSearch, HiX } from 'react-icons/hi';
 import { variantStock, usesVariants } from '../../utils/productStock';
 import { sortTallas } from '../../utils/tallas';
 
 const lineKey = (productId, talla, color) => `${productId}::${talla || ''}::${color || ''}`;
+const PAGE_SIZE = 100;
 
 const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
   const { data: packsData } = useGetPacksByCategoryQuery(categoriaId, { skip: !categoriaId });
-  const { data: productsData } = useGetProductsQuery(
-    { categoria: categoriaId, limit: 50, sort: 'newest' },
+  const [page, setPage] = useState(1);
+  const [categoryProducts, setCategoryProducts] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const { currentData: productsData, isFetching } = useGetProductsQuery(
+    { categoria: categoriaId, limit: PAGE_SIZE, page, sort: 'newest' },
     { skip: !categoriaId }
   );
 
@@ -28,7 +33,35 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
   const [variantByProduct, setVariantByProduct] = useState({});
 
   const packs = (packsData?.data || []).filter((pack) => !lockPackId || pack._id === lockPackId);
-  const categoryProducts = productsData?.products || [];
+  const catalogReady = Boolean(productsData) && page >= (productsData.pages || 1) && !isFetching;
+  const normalizedSearch = productSearch.trim().toLowerCase();
+  const visibleProducts = useMemo(() => {
+    const source = normalizedSearch
+      ? categoryProducts.filter((product) => (product.nombre || '').toLowerCase().includes(normalizedSearch))
+      : categoryProducts;
+    return [...source].sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' })
+    );
+  }, [categoryProducts, normalizedSearch]);
+
+  useEffect(() => {
+    setPage(1);
+    setCategoryProducts([]);
+    setProductSearch('');
+  }, [categoriaId]);
+
+  useEffect(() => {
+    if (!productsData || productsData.page !== page) return;
+    setCategoryProducts((prev) => {
+      const incoming = productsData.products || [];
+      if (productsData.page === 1) return incoming;
+      const seen = new Set(prev.map((product) => product._id));
+      return [...prev, ...incoming.filter((product) => !seen.has(product._id))];
+    });
+    if (productsData.page < productsData.pages) {
+      setPage(productsData.page + 1);
+    }
+  }, [productsData, page]);
 
   useEffect(() => {
     if (lockPackId && packs.length && !selectedPack) {
@@ -259,8 +292,43 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto p-1">
-            {categoryProducts.map((product) => {
+          <div className="sticky top-16 z-10 bg-white pt-1">
+          <div className="relative">
+            <HiOutlineSearch size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={productSearch}
+              onChange={(e) => setProductSearch(e.target.value)}
+              placeholder="Buscar prenda por nombre"
+              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-9 text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-primary-400"
+            />
+            {productSearch && (
+              <button
+                type="button"
+                onClick={() => setProductSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700"
+                aria-label="Limpiar búsqueda"
+              >
+                <HiX size={16} />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 py-2">
+            {catalogReady
+              ? `${visibleProducts.length} de ${categoryProducts.length} prendas`
+              : 'Cargando prendas...'}
+          </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-1">
+            {catalogReady && visibleProducts.length === 0 && (
+              <p className="sm:col-span-2 text-sm text-gray-500 py-6 text-center">
+                {categoryProducts.length === 0
+                  ? 'No hay prendas en esta categoría.'
+                  : 'Ninguna prenda coincide con la búsqueda.'}
+              </p>
+            )}
+            {visibleProducts.map((product) => {
               const variant = getVariant(product);
               const tallas = sortTallas(product.tallas?.habilitadas || []);
               const colores = (product.colores || []).filter((c) => c.habilitado !== false);
