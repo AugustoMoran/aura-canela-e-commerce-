@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 const DEFAULTS = {
   title: 'Aura Canela',
   description: 'Packs y prendas de Aura Canela. Comprá online, armá tu combinación y recibilo en casa.',
-  image: '/logo.png',
+  image: '/logo.png?v=3',
 };
 
 const upsertMeta = (attr, key, content) => {

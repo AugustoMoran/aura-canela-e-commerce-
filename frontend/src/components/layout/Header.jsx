@@ -116,7 +116,7 @@ const Header = () => {
             <div className="flex-1 lg:flex-none flex justify-center lg:absolute lg:left-1/2 lg:-translate-x-1/2">
               <Link to="/" onClick={() => dispatch(closeMenu())} className="flex-shrink-0">
                 <img 
-                  src="/logo.png" 
+                  src="/logo.png?v=3" 
                   alt="Aura Canela Logo" 
                   className={`transition-all duration-300 object-contain ${scrolled ? 'h-8 sm:h-10' : 'h-11 sm:h-16 lg:h-20'}`}
                 />
@@ -248,7 +248,7 @@ const Header = () => {
       {/* Mobile Menu Drawer */}
       <div className={`fixed top-0 left-0 w-[min(20rem,92vw)] h-full bg-white z-[101] shadow-2xl transition-transform duration-300 transform lg:hidden flex flex-col ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="p-6 border-b border-natural flex items-center justify-between bg-natural/20">
-          <img src="/logo.png" alt="Aura Canela Logo" className="h-10 w-auto" />
+          <img src="/logo.png?v=3" alt="Aura Canela Logo" className="h-10 w-auto" />
           <button onClick={() => dispatch(closeMenu())} className="p-2 text-ink bg-white rounded-full shadow-sm"><HiX size={24} /></button>
         </div>
         

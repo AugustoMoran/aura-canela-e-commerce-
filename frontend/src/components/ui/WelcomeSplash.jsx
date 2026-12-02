@@ -136,7 +136,7 @@ const WelcomeSplash = () => {
           <Spark />
         </span>
       ))}
-      <img src="/logo.png" alt="" className="welcome-splash__logo" />
+      <img src="/logo.png?v=3" alt="" className="welcome-splash__logo" />
       <span className="welcome-splash__hint">Tocá para entrar</span>
     </button>
   );

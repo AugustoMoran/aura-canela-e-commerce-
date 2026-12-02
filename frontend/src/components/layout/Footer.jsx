@@ -10,7 +10,7 @@ const Footer = () => (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="md:col-span-2 text-center md:text-left">
           <div className="flex justify-center md:justify-start items-center gap-3 mb-6">
-            <img src="/logo.png" alt="Aura Canela Logo" className="h-32 w-auto" />
+            <img src="/logo.png?v=3" alt="Aura Canela Logo" className="h-32 w-auto" />
           </div>
           <p className="text-xl font-black text-ink tracking-widest mb-6 uppercase">
             {STORE.name}
@@ -86,9 +86,20 @@ const Footer = () => (
         </div>
       </div>
 
-      <div className="mt-16 pt-8 border-t border-natural-dark text-center">
+      <div className="mt-16 pt-8 border-t border-natural-dark text-center space-y-2">
         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em]">
           © {new Date().getFullYear()} {STORE.name}. TODOS LOS DERECHOS RESERVADOS.
+        </p>
+        <p className="text-[11px] tracking-[0.18em] uppercase text-gray-400">
+          Desarrollado por{' '}
+          <a
+            href="https://www.ausauth.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ink/70 hover:text-primary-600 transition-colors"
+          >
+            www.ausauth.com
+          </a>
         </p>
       </div>
     </div>
