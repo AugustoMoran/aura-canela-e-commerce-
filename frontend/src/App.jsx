@@ -5,6 +5,7 @@ import { selectCurrentUser, selectIsAdmin } from './features/auth/authSlice';
 import { useGetCartQuery } from './services/cartApi';
 import { setItems } from './features/cart/cartSlice';
 import Layout from './components/layout/Layout';
+import WelcomeSplash from './components/ui/WelcomeSplash';
 
 // Pages
 const Home = lazy(() => import('./pages/Home'));
@@ -114,6 +115,7 @@ const CartInitializer = () => {
 const App = () => (
   <>
   <ScrollToTop />
+  <WelcomeSplash />
   <Suspense fallback={<Loading />}>
     <CartInitializer />
     <Routes>
