@@ -14,6 +14,41 @@ import { sortTallas } from '../../utils/tallas';
 const lineKey = (productId, talla, color) => `${productId}::${talla || ''}::${color || ''}`;
 const PAGE_SIZE = 100;
 
+const enabledColorNames = (product) =>
+  (product.colores || []).filter((color) => color.habilitado !== false).map((color) => color.nombre);
+
+const defaultInStockVariant = (product) => {
+  const tallas = sortTallas(product.tallas?.habilitadas || []);
+  const colores = enabledColorNames(product);
+
+  if (tallas.length && colores.length) {
+    for (const talla of tallas) {
+      for (const color of colores) {
+        if (variantStock(product, talla, color) > 0) return { talla, color };
+      }
+    }
+    return { talla: tallas[0], color: colores[0] };
+  }
+  if (tallas.length) {
+    return {
+      talla: tallas.find((talla) => variantStock(product, talla, null) > 0) || tallas[0],
+      color: null,
+    };
+  }
+  if (colores.length) {
+    return {
+      talla: null,
+      color: colores.find((color) => variantStock(product, null, color) > 0) || colores[0],
+    };
+  }
+  return { talla: null, color: null };
+};
+
+const sizeHasStock = (product, talla, colores) => {
+  if (!colores.length) return variantStock(product, talla, null) > 0;
+  return colores.some((color) => variantStock(product, talla, color) > 0);
+};
+
 const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
   const { data: packsData } = useGetPacksByCategoryQuery(categoriaId, { skip: !categoriaId });
   const [page, setPage] = useState(1);
@@ -86,32 +121,52 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
   };
 
   const getVariant = (product) => {
+    const fallback = defaultInStockVariant(product);
     const saved = variantByProduct[product._id] || {};
-    return {
-      talla: saved.talla ?? sortTallas(product.tallas?.habilitadas || [])[0] ?? null,
-      color: saved.color ?? product.colores?.[0]?.nombre ?? null,
+    const chosen = {
+      talla: saved.talla ?? fallback.talla,
+      color: saved.color ?? fallback.color,
     };
+    if (variantStock(product, chosen.talla, chosen.color) > 0) return chosen;
+    if (variantStock(product, fallback.talla, fallback.color) > 0) return fallback;
+    return chosen;
   };
 
-  const setVariant = (productId, field, value) => {
-    setVariantByProduct((prev) => ({
-      ...prev,
-      [productId]: { ...prev[productId], [field]: value },
-    }));
+  const setVariant = (product, field, value) => {
+    setVariantByProduct((prev) => {
+      const fallback = defaultInStockVariant(product);
+      const next = { ...fallback, ...prev[product._id], [field]: value };
+      const colores = enabledColorNames(product);
+      const tallas = sortTallas(product.tallas?.habilitadas || []);
+      if (field === 'talla' && colores.length && variantStock(product, next.talla, next.color) <= 0) {
+        next.color = colores.find((color) => variantStock(product, next.talla, color) > 0) || next.color;
+      }
+      if (field === 'color' && tallas.length && variantStock(product, next.talla, next.color) <= 0) {
+        next.talla = tallas.find((talla) => variantStock(product, talla, next.color) > 0) || next.talla;
+      }
+      return {
+        ...prev,
+        [product._id]: { talla: next.talla, color: next.color },
+      };
+    });
   };
+
+  const takenForVariant = (product, talla, color) =>
+    selectedProducts.reduce(
+      (sum, item) =>
+        lineKey(item.producto._id, item.talla, item.color) === lineKey(product._id, talla, color)
+          ? sum + item.cantidad
+          : sum,
+      0
+    );
 
   const addOneUnit = (product) => {
     if (!selectedPack) return;
     const { talla, color } = getVariant(product);
     if (usesVariants(product) && ((product.tallas?.habilitadas?.length && !talla) || (product.colores?.length && !color))) {
-      toast.error('Elegí talle y color');
       return;
     }
     const available = variantStock(product, talla, color);
-    if (available <= 0) {
-      toast.error('Sin stock para esa combinación');
-      return;
-    }
     const key = lineKey(product._id, talla, color);
 
     setSelectedProducts((prev) => {
@@ -122,14 +177,12 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
         (item) => lineKey(item.producto._id, item.talla, item.color) === key
       );
       if (idx >= 0) {
-        if (prev[idx].cantidad + 1 > available) {
-          toast.error(`Solo hay ${available} de esa combinación`);
-          return prev;
-        }
+        if (prev[idx].cantidad + 1 > available) return prev;
         return prev.map((item, i) =>
           i === idx ? { ...item, cantidad: item.cantidad + 1 } : item
         );
       }
+      if (available <= 0) return prev;
       return [
         ...prev,
         {
@@ -152,6 +205,7 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
       const nextQty = item.cantidad + delta;
       if (nextQty <= 0) return prev.filter((_, i) => i !== index);
       if (delta > 0 && total >= max) return prev;
+      if (delta > 0 && nextQty > variantStock(item.producto, item.talla, item.color)) return prev;
       return prev.map((row, i) => (i === index ? { ...row, cantidad: nextQty } : row));
     });
   };
@@ -281,7 +335,7 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
                     <button
                       type="button"
                       onClick={() => changeLineQty(idx, 1)}
-                      disabled={remainingQuantity <= 0}
+                      disabled={remainingQuantity <= 0 || item.cantidad >= variantStock(item.producto, item.talla, item.color)}
                       className="w-6 h-6 rounded-full border font-bold hover:bg-gray-100 disabled:opacity-40"
                     >
                       +
@@ -332,6 +386,15 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
               const variant = getVariant(product);
               const tallas = sortTallas(product.tallas?.habilitadas || []);
               const colores = (product.colores || []).filter((c) => c.habilitado !== false);
+              const colorNames = colores.map((color) => color.nombre);
+              const available = variantStock(product, variant.talla, variant.color);
+              const left = Math.max(0, available - takenForVariant(product, variant.talla, variant.color));
+              const packFull = remainingQuantity <= 0;
+              const addLabel = packFull
+                ? 'Pack completo'
+                : left <= 0
+                  ? (available <= 0 ? 'Sin stock' : 'Ya sumaste las que hay')
+                  : `+ 1 unidad · quedan ${left}`;
               return (
                 <div key={product._id} className="p-3 border rounded-lg bg-gray-50 space-y-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -344,33 +407,43 @@ const CategoryPacks = ({ categoriaId, categoriaNombre, lockPackId }) => {
                     {tallas.length > 0 && (
                       <select
                         value={variant.talla || ''}
-                        onChange={(e) => setVariant(product._id, 'talla', e.target.value)}
+                        onChange={(e) => setVariant(product, 'talla', e.target.value)}
                         className="flex-1 text-xs border rounded px-1 py-1 bg-white"
                       >
-                        {tallas.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
+                        {tallas.map((talla) => {
+                          const inStock = sizeHasStock(product, talla, colorNames);
+                          return (
+                            <option key={talla} value={talla} disabled={!inStock}>
+                              {inStock ? talla : `${talla} · sin stock`}
+                            </option>
+                          );
+                        })}
                       </select>
                     )}
                     {colores.length > 0 && (
                       <select
                         value={variant.color || ''}
-                        onChange={(e) => setVariant(product._id, 'color', e.target.value)}
+                        onChange={(e) => setVariant(product, 'color', e.target.value)}
                         className="flex-1 text-xs border rounded px-1 py-1 bg-white"
                       >
-                        {colores.map((c) => (
-                          <option key={c.nombre} value={c.nombre}>{c.nombre}</option>
-                        ))}
+                        {colores.map((color) => {
+                          const inStock = variantStock(product, variant.talla, color.nombre) > 0;
+                          return (
+                            <option key={color.nombre} value={color.nombre} disabled={!inStock}>
+                              {inStock ? color.nombre : `${color.nombre} · sin stock`}
+                            </option>
+                          );
+                        })}
                       </select>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => addOneUnit(product)}
-                    disabled={remainingQuantity <= 0}
+                    disabled={packFull || left <= 0}
                     className="w-full px-2.5 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded font-bold text-xs disabled:opacity-40"
                   >
-                    + 1 unidad
+                    {addLabel}
                   </button>
                 </div>
               );
