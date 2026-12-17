@@ -10,13 +10,12 @@ export const normalizeWhatsApp = (raw) => {
   return digits;
 };
 
-const WHATSAPP_DEFAULT = '5491159354045';
+/** Número único de la tienda. Formato wa.me: 54 9 11 5935-4045 */
+const WHATSAPP_NUMBER = '5491159354045';
 
 export const STORE = {
   name: trimEnv(import.meta.env.VITE_STORE_NAME) || 'Aura Canela',
-  whatsapp: normalizeWhatsApp(
-    trimEnv(import.meta.env.VITE_WHATSAPP_NUMBER) || WHATSAPP_DEFAULT
-  ),
+  whatsapp: WHATSAPP_NUMBER,
   instagram:
     trimEnv(import.meta.env.VITE_INSTAGRAM_URL) || 'https://www.instagram.com/auracanela.moda/',
   tiktok:

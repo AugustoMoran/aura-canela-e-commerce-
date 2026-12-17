@@ -1,7 +1,7 @@
 import { STORE, waMeUrl } from '../config/storeContact';
 import { formatCurrency } from './formatCurrency';
 
-export const generateWhatsAppLink = (items, total, phone) => {
+export const generateWhatsAppLink = (items, total) => {
   const lines = (items || []).map((item) => {
     if (item.isPack) {
       const packName = item.packInfo?.nombrePack || 'Pack';
@@ -24,7 +24,6 @@ export const generateWhatsAppLink = (items, total, phone) => {
     `Total: ${formatCurrency(total || 0)}`,
   ].join('\n');
 
-  if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   return waMeUrl(message);
 };
 

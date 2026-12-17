@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { useGetSiteSettingsQuery, useUpdateSiteSettingsMutation } from '../../services/siteSettingsApi';
+import { normalizeMinimoUnidades } from '../../utils/minimoUnidades';
 import { toast } from 'react-hot-toast';
 
 const SettingsAdmin = () => {
@@ -10,6 +11,7 @@ const SettingsAdmin = () => {
   const [formData, setFormData] = useState({
     announcementText: '',
     announcementActive: true,
+    minimoUnidades: 1,
   });
 
   useEffect(() => {
@@ -17,17 +19,27 @@ const SettingsAdmin = () => {
       setFormData({
         announcementText: settings.announcementText,
         announcementActive: settings.announcementActive,
+        minimoUnidades: normalizeMinimoUnidades(settings.minimoUnidades),
       });
     }
   }, [settings]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const minimoUnidades = Math.floor(Number(formData.minimoUnidades));
+    if (!Number.isFinite(minimoUnidades) || minimoUnidades < 1 || minimoUnidades > 999) {
+      toast.error('El mínimo de compra tiene que ser un número entre 1 y 999');
+      return;
+    }
     try {
-      await updateSettings(formData).unwrap();
+      await updateSettings({
+        announcementText: formData.announcementText,
+        announcementActive: formData.announcementActive,
+        minimoUnidades,
+      }).unwrap();
       toast.success('Configuraciones actualizadas');
     } catch (error) {
-      toast.error('Error al actualizar');
+      toast.error(error?.data?.message || 'Error al actualizar');
     }
   };
 
@@ -72,6 +84,31 @@ const SettingsAdmin = () => {
                   />
                   <label htmlFor="announcementActive" className="text-sm font-bold text-ink cursor-pointer">BANNER ACTIVO</label>
                 </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-bold text-ink border-b border-natural-dark pb-2 flex items-center gap-2">
+                <span className="w-2 h-6 bg-primary-600 rounded-full"></span>
+                Mínimo de compra
+              </h3>
+              <div>
+                <label htmlFor="minimoUnidades" className="block text-sm font-bold text-gray-700 mb-2 uppercase">
+                  Prendas mínimas por pedido
+                </label>
+                <input
+                  id="minimoUnidades"
+                  type="number"
+                  min={1}
+                  max={999}
+                  step={1}
+                  value={formData.minimoUnidades}
+                  onChange={(e) => setFormData({ ...formData, minimoUnidades: e.target.value })}
+                  className="w-full max-w-xs p-4 bg-natural/50 border border-natural-dark rounded-xl focus:ring-2 focus:ring-primary-600 outline-none"
+                />
+                <p className="mt-2 text-xs text-gray-500 italic">
+                  Con 1 se puede comprar una sola prenda. Con 3, el pedido tiene que sumar al menos 3. Un pack cuenta por las prendas que incluye.
+                </p>
               </div>
             </div>
 

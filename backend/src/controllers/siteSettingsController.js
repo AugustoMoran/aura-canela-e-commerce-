@@ -1,4 +1,5 @@
 const SiteSettings = require('../models/SiteSettings');
+const { parseMinimoUnidades } = require('../utils/minimoUnidades');
 
 exports.getSettings = async (req, res) => {
   try {
@@ -14,6 +15,14 @@ exports.getSettings = async (req, res) => {
 
 exports.updateSettings = async (req, res) => {
   try {
+    if (Object.prototype.hasOwnProperty.call(req.body, 'minimoUnidades')) {
+      const minimoUnidades = parseMinimoUnidades(req.body.minimoUnidades);
+      if (minimoUnidades == null) {
+        return res.status(400).json({ message: 'El mínimo de compra tiene que ser un número entre 1 y 999' });
+      }
+      req.body.minimoUnidades = minimoUnidades;
+    }
+
     let settings = await SiteSettings.findOne();
     if (!settings) {
       settings = new SiteSettings(req.body);

@@ -5,6 +5,7 @@ const Coupon = require('../models/Coupon');
 const SiteSettings = require('../models/SiteSettings');
 const generateOrderCode = require('../utils/generateOrderCode');
 const { variantStock, findVariant, hasVariantGrid } = require('../utils/productStock');
+const { normalizeMinimoUnidades } = require('../utils/minimoUnidades');
 const {
   sendOrderConfirmationToUser,
   sendOrderNotificationToAdmin,
@@ -105,6 +106,17 @@ const createOrder = async ({ userId, guestData, items, cuponCodigo, metodoPago, 
     subtotal += precio * item.cantidad;
   }
 
+  const settings = await SiteSettings.findOne();
+  const minimoUnidades = normalizeMinimoUnidades(settings?.minimoUnidades);
+  const unidades = orderItems.reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
+  if (unidades < minimoUnidades) {
+    const faltan = minimoUnidades - unidades;
+    throw Object.assign(
+      new Error(`El mínimo de compra es de ${minimoUnidades} prendas. Te ${faltan === 1 ? 'falta' : 'faltan'} ${faltan}.`),
+      { statusCode: 400 }
+    );
+  }
+
   // Handle coupon
   let descuento = 0;
   if (cuponCodigo) {
@@ -128,7 +140,6 @@ const createOrder = async ({ userId, guestData, items, cuponCodigo, metodoPago, 
 
   let pagoTransferencia = undefined;
   if (metodoPago === 'transferencia') {
-    const settings = await SiteSettings.findOne();
     const alias = settings?.transferenciaAlias?.trim();
     if (!settings?.transferenciaActiva || !alias) {
       throw Object.assign(new Error('El pago por transferencia no está disponible.'), { statusCode: 400 });

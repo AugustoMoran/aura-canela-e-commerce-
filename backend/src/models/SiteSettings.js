@@ -51,6 +51,12 @@ const siteSettingsSchema = new mongoose.Schema(
       min: 0,
       max: 100,
     },
+    minimoUnidades: {
+      type: Number,
+      default: 1,
+      min: 1,
+      max: 999,
+    },
   },
   { timestamps: true }
 );

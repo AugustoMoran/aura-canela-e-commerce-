@@ -2,16 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { HiX, HiSparkles } from 'react-icons/hi';
 import { useGetPopupConfigQuery } from '../../services/popupApi';
-import { STORE, normalizeWhatsApp } from '../../config/storeContact';
+import { STORE } from '../../config/storeContact';
 
 // Imagen default: shopping premium (Unsplash, libre de derechos)
 const DEFAULT_IMAGE =
   'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&q=80';
-
-const isPlaceholderWhatsApp = (value) => {
-  const digits = String(value || '').replace(/\D/g, '');
-  return !digits || /0{5,}/.test(digits) || digits.endsWith('0000000');
-};
 
 const DEFAULTS = {
   titulo: '¿Buscás atención personalizada?',
@@ -40,11 +35,7 @@ const WhatsAppPopup = () => {
     titulo: rawConfig?.titulo?.trim() || DEFAULTS.titulo,
     descripcion: rawConfig?.descripcion?.trim() || DEFAULTS.descripcion,
     ctaTexto: rawConfig?.ctaTexto?.trim() || DEFAULTS.ctaTexto,
-    whatsappNumero: normalizeWhatsApp(
-      !isPlaceholderWhatsApp(rawConfig?.whatsappNumero)
-        ? rawConfig.whatsappNumero
-        : STORE.whatsapp
-    ),
+    whatsappNumero: STORE.whatsapp,
     mensajePrellenado: rawConfig?.mensajePrellenado?.trim() || DEFAULTS.mensajePrellenado,
     imagen: rawConfig?.imagen?.trim() || DEFAULTS.imagen,
     tiempoAparicion:

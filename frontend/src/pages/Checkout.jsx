@@ -10,6 +10,7 @@ import { selectCurrentUser } from '../features/auth/authSlice';
 import { formatCurrency } from '../utils/formatCurrency';
 import { generateWhatsAppLink } from '../utils/generateWhatsAppLink';
 import { STORE } from '../config/storeContact';
+import { minimumPurchaseMessage, minimumPurchaseStatus } from '../utils/minimoUnidades';
 import toast from 'react-hot-toast';
 import { FaWhatsapp, FaCreditCard, FaTruck, FaUniversity } from 'react-icons/fa';
 
@@ -136,7 +137,15 @@ const Checkout = () => {
     }
   };
 
+  const purchase = minimumPurchaseStatus(items, settings?.minimoUnidades);
+  const purchaseMessage = minimumPurchaseMessage(purchase);
+
   const handleOrder = async (metodoPago) => {
+    if (!purchase.ok) {
+      toast.error(purchaseMessage);
+      return;
+    }
+
     if (!user) {
       for (const field of REQUIRED_GUEST_FIELDS) {
         if (!guestData[field]) {
@@ -488,6 +497,12 @@ const Checkout = () => {
               <span>{formatCurrency(finalTotal)}</span>
             </div>
 
+            {purchaseMessage && (
+              <p className="text-sm font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-4">
+                {purchaseMessage}
+              </p>
+            )}
+
             {payMethod === 'transferencia' && (
               <p className="text-xs text-gray-500 mb-4">
                 Al confirmar se crea el pedido con estado pendiente. Después transferís el total al alias y enviás el comprobante por WhatsApp.
@@ -496,7 +511,7 @@ const Checkout = () => {
 
             <button
               onClick={() => handleOrder(payMethod)}
-              disabled={isLoading}
+              disabled={isLoading || !purchase.ok}
               className={`w-full flex items-center justify-center gap-2 font-bold px-6 py-3 rounded-xl transition-all active:scale-95 disabled:opacity-50 ${
                 payMethod === 'whatsapp'
                   ? 'bg-green-500 hover:bg-green-400 text-white'

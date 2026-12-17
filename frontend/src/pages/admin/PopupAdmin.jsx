@@ -5,7 +5,7 @@ import { useUploadImageMutation } from '../../services/cartApi';
 import toast from 'react-hot-toast';
 import { HiOutlinePhotograph, HiOutlineSave, HiOutlineRefresh, HiOutlineFilm, HiX } from 'react-icons/hi';
 import { FaWhatsapp } from 'react-icons/fa';
-import { normalizeWhatsApp } from '../../config/storeContact';
+import { STORE, waMeUrl } from '../../config/storeContact';
 
 const DEFAULTS = {
   activo: true,
@@ -37,7 +37,7 @@ const PopupAdmin = () => {
         titulo: config.titulo || '',
         descripcion: config.descripcion || '',
         ctaTexto: config.ctaTexto || '',
-        whatsappNumero: config.whatsappNumero || '',
+        whatsappNumero: '1159354045',
         mensajePrellenado: config.mensajePrellenado || '',
         imagen: config.imagen || '',
         imagenPublicId: config.imagenPublicId || '',
@@ -95,16 +95,14 @@ const PopupAdmin = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await updatePopupConfig(form).unwrap();
+      await updatePopupConfig({ ...form, whatsappNumero: STORE.whatsapp }).unwrap();
       toast.success('Configuración guardada');
     } catch (err) {
       toast.error(err?.data?.message || 'Error al guardar');
     }
   };
 
-  const waPreview = `https://wa.me/${normalizeWhatsApp(form.whatsappNumero || '1159354045')}?text=${encodeURIComponent(
-    form.mensajePrellenado || ''
-  )}`;
+  const waPreview = waMeUrl(form.mensajePrellenado || '');
 
   if (isLoading) {
     return (
@@ -290,10 +288,9 @@ const PopupAdmin = () => {
               </label>
               <input
                 type="text"
-                value={form.whatsappNumero}
-                onChange={(e) => set('whatsappNumero', e.target.value.replace(/\D/g, ''))}
-                placeholder="1159354045"
-                className="input-field"
+                value="1159354045"
+                readOnly
+                className="input-field bg-gray-50"
               />
             </div>
 

@@ -7,6 +7,8 @@ import { useSelector } from 'react-redux';
 import useCart from '../../hooks/useCart';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { useGetPacksQuery } from '../../services/packsApi';
+import { useGetSiteSettingsQuery } from '../../services/siteSettingsApi';
+import { minimumPurchaseMessage, minimumPurchaseStatus } from '../../utils/minimoUnidades';
 
 const PackUpsell = ({ items, onGo }) => {
   const { data } = useGetPacksQuery({ activo: 'true' });
@@ -51,6 +53,9 @@ const CartDrawer = () => {
   const dispatch = useDispatch();
   const isOpen = useSelector(selectCartIsOpen);
   const { items, total, removeFromCart, updateQuantity, clearCart } = useCart();
+  const { data: settings } = useGetSiteSettingsQuery();
+  const purchase = minimumPurchaseStatus(items, settings?.minimoUnidades);
+  const purchaseMessage = minimumPurchaseMessage(purchase);
 
   return (
     <>
@@ -192,6 +197,11 @@ const CartDrawer = () => {
               <span className="font-medium text-gray-600">Total</span>
               <span className="font-bold text-xl">{formatCurrency(total)}</span>
             </div>
+            {purchaseMessage && (
+              <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                {purchaseMessage}
+              </p>
+            )}
             <Link
               to="/checkout"
               onClick={() => dispatch(closeCart())}
