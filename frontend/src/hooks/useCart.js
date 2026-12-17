@@ -36,21 +36,22 @@ const useCart = () => {
     const unitPrice = Number(producto?.precioOferta || producto?.precio || 0);
     if (!producto?.isPack && !producto?.packInfo && (!producto?.ventaPorUnidad || !(unitPrice > 0))) {
       toast.error('Este producto solo se vende por pack');
-      return;
+      return false;
     }
     if (user) {
       try {
         const result = await addToCartApi({ productoId: producto._id, cantidad, talla, color }).unwrap();
         if (result?.items) dispatch(setItems(result.items));
         toast.success('Agregado al carrito', { duration: 1500 });
+        return true;
       } catch (err) {
         toast.error(err?.data?.message || 'Error al agregar al carrito');
-        return;
+        return false;
       }
-    } else {
-      dispatch(addItem({ producto, cantidad, talla, color }));
-      toast.success('Agregado al carrito', { duration: 1500 });
     }
+    dispatch(addItem({ producto, cantidad, talla, color }));
+    toast.success('Agregado al carrito', { duration: 1500 });
+    return true;
   };
 
   const handleRemove = async (productoId, talla, color) => {
